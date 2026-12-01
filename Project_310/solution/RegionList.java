@@ -21,6 +21,13 @@ final class RegionList {
                 | ((long) (w - 1) << 21) | ((long) (h - 1) << 9) | ((long) (d - 1) << 3) | label;
     }
 
+    void addRaw(long packed) {
+        if (size == data.length) {
+            data = Arrays.copyOf(data, data.length * 2);
+        }
+        data[size++] = packed;
+    }
+
     int size() {
         return size;
     }
