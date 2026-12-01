@@ -55,7 +55,7 @@ A valid output must cover each cell exactly once, keep its label, and stay withi
 - **Parent and model bounds.** Every algorithm runs on one block and only grows within that block's limits.
 - **Greedy.** A box starts at an uncovered cell and grows only over cells that are uncovered and have the same label, so boxes cannot overlap or change a label. The scan visits every cell, so no cell is left uncovered.
 - **Optimal2D.** Walls and cuts divide the block into faces, and the extraction step reads one rectangle per face. It verifies that each face is a true rectangle with one label and no inner wall, and throws an exception otherwise, which triggers the greedy fallback.
-- **LayerMerge3D.** In each slice, every cell belongs either to one extended box or to one new rectangle from the partition of the remaining cells. A box is extended only after its whole footprint is confirmed to have its label.
+- **LayerMerge3D.** Plan A uses a complete partition of the slice and extends a box only when one of its rectangles has the same footprint and label. Plan B extends boxes only after checking that their whole footprint has their label, then partitions exactly the remaining cells. In both plans, every cell of the slice belongs to one extended or one new box.
 - **ColumnMerge3D.** Columns in one class are compared exactly, not only by hash. All columns of a rectangle are therefore identical, so each label run is a valid box.
 - **PostMerge.** Two boxes merge only when they have the same label and the same cross-section and are adjacent. Their union is a box covering exactly the same cells.
 - **Best-of selection.** Each candidate is a complete valid partition of the block, so selecting any one of them is valid.
@@ -70,16 +70,16 @@ Let `N` be the number of cells, `A` the largest slice area of a block, and `R` t
 |---|---|
 | Read input, write output | O(N + R) |
 | Greedy, one axis order | O(N): a failed growth check scans at most the face of the box being grown, which is charged to that box |
-| `Optimal2D` on area `A` | O(A^1.5) worst case: the graph has O(A) edges because each grid vertex lies on at most one chord per direction, and Hopcroft-Karp runs in O(E√V) |
+| `Optimal2D` on area `A` | O(A^1.5) worst case: the graph has O(A) edges because each grid vertex lies on at most one chord per direction, and Hopcroft-Karp, which augments only along shortest paths in each phase, runs in O(E√V) |
 | `LayerMerge3D`, one axis | O(N√A): at most two `Optimal2D` calls per slice |
 | `ColumnMerge3D`, one axis | O(N) expected for hashing, plus one `Optimal2D` call |
 | `PostMerge`, one pass | O(R log R) |
 
-The optimizer's total work is bounded in practice by the 2.0 s budget. After the budget expires, the remaining work is linear greedy plus output.
+The 2.0 s budget is checked between steps, not inside them. A step already running, such as one greedy order, one `PostMerge` axis pass or one Hopcroft-Karp phase, therefore finishes after the deadline. Blocks that have not started then use linear greedy. This is why the slowest stress maps take about 2.4 s rather than exactly 2.0 s. The budget is a practical safeguard, not a strict real-time guarantee.
 
 ## 5. Space Complexity
 
-The total space is O(N + R). The map uses one byte per cell (about 4 MB at the limit). Coverage, wall and vertex arrays are O(block size) per worker. Each region uses 8 bytes in a `RegionList`, so the worst case of 4,194,304 regions needs about 34 MB per list, and the program keeps the output list and up to two candidate lists. The largest checkerboard and random maps ran successfully with `-Xmx256m`.
+The total space is O(N + R). The map uses one byte per cell (about 4 MB at the limit). The program is single-threaded, and its coverage, wall, vertex and graph arrays are O(block size) and reused between blocks. Each region uses 8 bytes in a `RegionList`, so the worst case of 4,194,304 regions needs about 34 MB per list, and the program keeps the output list and up to two candidate lists. `PostMerge` also needs one `long` key per region in the candidate being merged. The largest checkerboard and random maps ran successfully with `-Xmx256m`.
 
 ## 6. 2D to 3D Design
 
@@ -149,7 +149,7 @@ Our plain greedy also produces 11 regions. It grows `2,0,1,2,sea` upward, which 
 
 **Stress tests.** `TestGenerator` produces 18 edge and maximum-size maps, and all pass. The slowest were the worst-case 3D maps: `max3d_checker` at 2,412 ms and `max3d_random_whole` at 2,265 ms (median of 3 runs).
 
-**Validator and failure checks.** The validator reported the correct failure for 9 deliberately corrupted outputs: deleted line, duplicated line, wrong label, unknown label, outside the model, parent crossing, zero size, negative value and wrong field count. Injecting a `StackOverflowError` into the optimizer on 3.in, 8.in, 14.in and 17.in, and forcing a 20 ms budget on 8.in and 17.in, still produced valid outputs through the fallback.
+**Validator and failure checks.** The validator rejected all 9 deliberately corrupted outputs: deleted line, duplicated line, wrong label, unknown label, outside the model, parent crossing, zero size, negative value and wrong field count. A negative value is rejected while parsing, so it is reported as a field-format error rather than as a negative coordinate. Injecting a `StackOverflowError` into the optimizer on 3.in, 8.in, 14.in and 17.in, and forcing a 20 ms budget on 8.in and 17.in, still produced valid outputs through the fallback.
 
 ## 9. Compression vs Speed Trade-off
 
@@ -157,15 +157,17 @@ Speed and compression are ranked separately on the hidden suite, while one timeo
 
 With the original 3.5 s budget, worst-case 3D stress maps took up to 4,207 ms, too close to the 5 s limit. Reducing the budget to 2.0 s and stopping `PostMerge` at the deadline lowered the slowest stress map to about 2.4 s. Total 3D regions across the stress suite rose only from 10,114,172 to 10,115,857 (0.017%), and public results did not change.
 
-On public tests, moving from `greedy` to `full` costs about 650 ms in total across 16 tests and improves the compression score by 5.5%. That cost is mainly on the largest maps, and every public test finishes under 400 ms.
+On public tests, moving from `greedy` to `full` costs about 650 ms in total across 16 tests and improves the compression score by 5.5%. Every public test has a median runtime under 400 ms.
 
 ## 10. AI Usage and Verification
 
 Claude (Anthropic) was used through Claude Code to analyze the task, draft the Java sources, and draft this report.
 
-The suggestions were checked with evidence that does not rely on the AI's explanation:
+Claude also wrote and ran the validator, the fuzz tests and the benchmarks. The validator does not share the compressor's parsing code, but because the same AI wrote both, they can share a wrong assumption. One example is slice order: both treat the first slice as `z = 0`, and the supplied examples do not confirm this because the two slices in `1.in` are identical.
 
-- An independent validator, tested against 9 deliberately corrupted outputs.
+The suggestions were checked by running the code:
+
+- A validator with separate parsing code, tested against 9 deliberately corrupted outputs.
 - Randomized fuzz testing, including comparison with an exhaustive minimum on small 2D maps.
 - Maximum-size stress tests, a low-memory run, and injected failures in the optimizer.
 - Measured version comparisons. These exposed a real problem, a worst-case runtime of about 4.2 s, which led to the reduced time budget.
@@ -174,7 +176,7 @@ The suggestions were checked with evidence that does not rely on the AI's explan
 
 ## 11. Conclusion
 
-The final solution computes an exact minimum partition for 2D parent blocks when it finishes within the time budget, and selects the best of several heuristics for 3D blocks, where the exact problem is NP-complete. It passes all 16 public tests, with a slowest public runtime under 400 ms and a slowest stress runtime of about 2.4 s on the test machine.
+The final solution computes an exact minimum partition for 2D parent blocks when it finishes within the time budget, and selects the best of several heuristics for 3D blocks, where the exact problem is NP-complete. It passes all 16 public tests, with a slowest median public runtime under 400 ms and a slowest stress runtime of about 2.4 s on the test machine.
 
 Its main limitation is that 3D results are not guaranteed to be minimal. With more time, the most promising improvement is a search that re-optimizes groups of neighboring boxes in 3D.
 

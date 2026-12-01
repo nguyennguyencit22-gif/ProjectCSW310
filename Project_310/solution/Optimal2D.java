@@ -28,6 +28,7 @@ final class Optimal2D {
     private int[] start = new int[17], adj = new int[64];
     private int[] matchH = new int[16], matchV = new int[16], dist = new int[16];
     private int[] ptr = new int[16], queue = new int[16], stackH = new int[16], stackV = new int[16];
+    private int pathLimit; // BFS level at which the shortest augmenting paths end
     private boolean[] seenH = new boolean[16], seenV = new boolean[16];
 
     void solve(int[] g, int W, int H, long deadline) {
@@ -260,7 +261,9 @@ final class Optimal2D {
         }
     }
 
+    /** Builds BFS levels only as far as the shortest augmenting paths need. */
     private boolean layer(int nh) {
+        pathLimit = Integer.MAX_VALUE;
         int head = 0, tail = 0;
         for (int h = 0; h < nh; h++) {
             if (matchH[h] < 0) {
@@ -270,20 +273,22 @@ final class Optimal2D {
                 dist[h] = -1;
             }
         }
-        boolean found = false;
         while (head < tail) {
             int h = queue[head++];
+            if (dist[h] > pathLimit) {
+                break;
+            }
             for (int e = start[h]; e < start[h + 1]; e++) {
                 int next = matchV[adj[e]];
                 if (next < 0) {
-                    found = true;
+                    pathLimit = dist[h];
                 } else if (dist[next] < 0) {
                     dist[next] = dist[h] + 1;
                     queue[tail++] = next;
                 }
             }
         }
-        return found;
+        return pathLimit != Integer.MAX_VALUE;
     }
 
     /** Iterative DFS along the BFS layers, so long paths cannot overflow the call stack. */
@@ -307,7 +312,7 @@ final class Optimal2D {
                 }
                 return;
             }
-            if (dist[next] == dist[h] + 1) {
+            if (dist[next] == dist[h] + 1 && dist[next] <= pathLimit) {
                 stackV[sp] = v;
                 stackH[++sp] = next;
             }
