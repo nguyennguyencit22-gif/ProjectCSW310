@@ -181,7 +181,7 @@ On public tests, moving from `greedy` to `full` costs about 650 ms in total acro
 
 *Responsible: Nguyễn Hoàng Anh Khoa (B) collects this section, and each member adds their own lines.*
 
-Claude (Anthropic) was used through Claude Code to analyze the task, draft the Java sources, and draft this report. The work was divided by the roles in the task assignment. The member named under each section is responsible for checking that section and the code behind it, and for answering questions about it.
+Claude (Anthropic) was used through Claude Code to analyze the task, draft the Java sources, and draft this report. The group divided the work into three roles, A, B and C, using a role plan drafted with Claude on the web (claude.ai). The member named under each section is responsible for checking that section and the code behind it, and for answering questions about it.
 
 Claude also wrote and ran the validator, the fuzz tests and the benchmarks. The validator does not share the compressor's parsing code, but because the same AI wrote both, they can share a wrong assumption. One example is slice order: both treat the first slice as `z = 0`, and the supplied examples do not confirm this because the two slices in `1.in` are identical.
 
