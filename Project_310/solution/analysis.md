@@ -192,7 +192,11 @@ The suggestions were checked by running the code:
 - Maximum-size stress tests, a low-memory run, and injected failures in the optimizer.
 - Measured version comparisons. These exposed a real problem, a worst-case runtime of about 4.2 s, which led to the reduced time budget.
 
-> TODO (each member): add 2 to 3 lines on how you personally used AI and what you checked.
+Individual use and checks:
+
+- **Nguyễn Minh Nguyên (A):** I used Claude Code to analyze the task and to write the input reader, the `Model`, the greedy compressor and `Main`. I checked the y-axis convention by drawing `0.in` and its output by hand on a 4×4 grid: each of the 16 cells was covered exactly once with the correct label. I ran greedy and the final version on `2.in` (11 and 9 regions, both accepted by the Validator), deleted one output line to confirm that the Validator reports the uncovered cell, ran the largest public map `8.in` (4,194,304 cells) in about 0.6 s, and confirmed that the sources total 72,504 bytes with no package declarations.
+
+> TODO (Nguyễn Hoàng Anh Khoa, Dương Tấn Phát): add 2 to 3 lines each on how you personally used AI and what you checked.
 
 ## 11. Conclusion
 
