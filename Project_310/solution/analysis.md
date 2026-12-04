@@ -66,7 +66,7 @@ A valid output must cover each cell exactly once, keep its label, and stay withi
 - **PostMerge.** Two boxes merge only when they have the same label and the same cross-section and are adjacent. Their union is a box covering exactly the same cells.
 - **Best-of selection.** Each candidate is a complete valid partition of the block, so selecting any one of them is valid.
 
-**Empirical verification.** The independent `Validator` accepts all 16 public outputs. `Fuzz` passed 2,000 random maps (seed 311): every output was valid and never used more regions than greedy. On the 558 small 2D maps with a single parent, the region count equaled an exhaustive branch-and-bound minimum.
+**Empirical verification.** The independent `Validator` accepts all 16 public outputs. `Fuzz` passed two runs of 2,000 random maps each (seeds 311 and 999), 4,000 maps in total: every output was valid and never used more regions than greedy. On the 1,105 small 2D maps with a single parent (558 and 547 in the two runs), the region count equaled an exhaustive branch-and-bound minimum.
 
 ## 4. Time Complexity
 
