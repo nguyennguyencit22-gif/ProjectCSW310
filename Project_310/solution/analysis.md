@@ -2,6 +2,8 @@
 
 ## 1. Final Algorithm
 
+*Responsible: Dương Tấn Phát (C).*
+
 The program splits the map into independent parent blocks and compresses each block separately. A region can never cross a parent boundary, so the blocks can be optimized independently and the total is the sum of the block results.
 
 For each block, `HybridCompressor` does the following:
@@ -14,11 +16,13 @@ For each block, `HybridCompressor` does the following:
    - `ColumnMerge3D`: group columns along each axis by their exact label sequence, partition the class map optimally, then cut each rectangle where its column changes label.
    - `PostMerge`: applied to each candidate, it merges same-label boxes that share a complete face.
 
-`Optimal2D` works on the vertices of the grid. A vertex is concave when exactly three of its four surrounding cells share a label. Horizontal and vertical chords join pairs of concave vertices through the interior of a region. Crossing chords form a bipartite conflict graph. Hopcroft-Karp finds a maximum matching, and König's theorem turns it into a maximum set of non-crossing chords. Those chords are cut, then every concave vertex that is still unresolved receives one horizontal cut. This is the chord-based method for minimum rectangular partitions described by Ferrari, Sankar and Sklansky and by Lipski and others [2, 3].
+`Optimal2D` works on the vertices of the grid. A vertex is concave when exactly three of its four surrounding cells share a label. A vertex where only two diagonal cells share a label is not concave: every region has a convex corner there, so no cut starts from it. Horizontal and vertical chords join pairs of concave vertices through the interior of a region. Crossing chords form a bipartite conflict graph. Hopcroft-Karp finds a maximum matching, and König's theorem turns it into a maximum set of non-crossing chords. Those chords are cut, then every concave vertex that is still unresolved receives one horizontal cut. This is the chord-based method for minimum rectangular partitions described by Ferrari, Sankar and Sklansky and by Lipski and others [2, 3].
 
 **Safety.** The optimizer has a 2.0 s budget measured from the start of `main`. After that, remaining blocks use the plain x, y, z greedy. If an optimizer throws any `Throwable` on a block, that block's partial output is discarded and the block is recomputed by greedy.
 
 ## 2. Data Structures
+
+*Responsible: Nguyễn Minh Nguyên (A).*
 
 The structures are built from flat primitive arrays. A map can contain 4,194,304 cells and, in the worst case, the same number of regions, so one Java object per cell or region would add large memory and garbage-collection costs.
 
@@ -50,6 +54,8 @@ Coordinates and sizes fit because horizontal dimensions are at most 4,096, depth
 
 ## 3. Correctness Reasoning
 
+*Responsible: Dương Tấn Phát (C), with Nguyễn Minh Nguyên (A) for the greedy part.*
+
 A valid output must cover each cell exactly once, keep its label, and stay within the model and one parent.
 
 - **Parent and model bounds.** Every algorithm runs on one block and only grows within that block's limits.
@@ -63,6 +69,8 @@ A valid output must cover each cell exactly once, keep its label, and stay withi
 **Empirical verification.** The independent `Validator` accepts all 16 public outputs. `Fuzz` passed 2,000 random maps (seed 311): every output was valid and never used more regions than greedy. On the 558 small 2D maps with a single parent, the region count equaled an exhaustive branch-and-bound minimum.
 
 ## 4. Time Complexity
+
+*Responsible: Dương Tấn Phát (C).*
 
 Let `N` be the number of cells, `A` the largest slice area of a block, and `R` the number of regions in a candidate.
 
@@ -79,15 +87,21 @@ The 2.0 s budget is checked between steps, not inside them. A step already runni
 
 ## 5. Space Complexity
 
+*Responsible: Nguyễn Minh Nguyên (A) and Dương Tấn Phát (C).*
+
 The total space is O(N + R). The map uses one byte per cell (about 4 MB at the limit). The program is single-threaded, and its coverage, wall, vertex and graph arrays are O(block size) and reused between blocks. Each region uses 8 bytes in a `RegionList`, so the worst case of 4,194,304 regions needs about 34 MB per list, and the program keeps the output list and up to two candidate lists. `PostMerge` also needs one `long` key per region in the candidate being merged. The largest checkerboard and random maps ran successfully with `-Xmx256m`.
 
 ## 6. 2D to 3D Design
+
+*Responsible: Dương Tấn Phát (C).*
 
 The 2D problem has a polynomial exact solution through bipartite matching [2, 3]. The corresponding 3D rectangular partition problem is NP-complete [1], so the program does not attempt an exact 3D solution.
 
 The design reuses the exact 2D solver inside 3D heuristics. `LayerMerge3D` applies it to slices, and `ColumnMerge3D` applies it to a map of column classes. Each runs along all three axes because a model may be coherent along any one of them. The hidden ranking weights 3D at 0.70, which justifies spending most of the optimizer's time on 3D.
 
 ## 7. Alternative Approaches Considered
+
+*Responsible: Dương Tấn Phát (C), using the version table from Nguyễn Hoàng Anh Khoa (B).*
 
 Each version adds to the one before it. Results cover public tests 2 to 17, using the median of 3 runs per test. The score is `0.30 × ratio2D + 0.70 × ratio3D`, where lower is better.
 
@@ -102,6 +116,8 @@ Each version adds to the one before it. Results cover public tests 2 to 17, usin
 Compared with `greedy`, the final version reduces 2D regions by 1.16% and 3D regions by 10.92%.
 
 ## 8. Public Benchmark Results
+
+*Responsible: Nguyễn Hoàng Anh Khoa (B), with Dương Tấn Phát (C) for the baseline explanation.*
 
 Environment: Windows 11, Temurin OpenJDK 25.0.4.1. Each runtime is the median of 5 real `java Main` processes, including JVM startup and I/O. Every output was checked by `Validator`.
 
@@ -153,6 +169,8 @@ Our plain greedy also produces 11 regions. It grows `2,0,1,2,sea` upward, which 
 
 ## 9. Compression vs Speed Trade-off
 
+*Responsible: Nguyễn Hoàng Anh Khoa (B) and Dương Tấn Phát (C).*
+
 Speed and compression are ranked separately on the hidden suite, while one timeout loses all performance points. The time budget is therefore treated as a safety limit first.
 
 With the original 3.5 s budget, worst-case 3D stress maps took up to 4,207 ms, too close to the 5 s limit. Reducing the budget to 2.0 s and stopping `PostMerge` at the deadline lowered the slowest stress map to about 2.4 s. Total 3D regions across the stress suite rose only from 10,114,172 to 10,115,857 (0.017%), and public results did not change.
@@ -161,7 +179,9 @@ On public tests, moving from `greedy` to `full` costs about 650 ms in total acro
 
 ## 10. AI Usage and Verification
 
-Claude (Anthropic) was used through Claude Code to analyze the task, draft the Java sources, and draft this report.
+*Responsible: Nguyễn Hoàng Anh Khoa (B) collects this section, and each member adds their own lines.*
+
+Claude (Anthropic) was used through Claude Code to analyze the task, draft the Java sources, and draft this report. The work was divided by the roles in the task assignment. The member named under each section is responsible for checking that section and the code behind it, and for answering questions about it.
 
 Claude also wrote and ran the validator, the fuzz tests and the benchmarks. The validator does not share the compressor's parsing code, but because the same AI wrote both, they can share a wrong assumption. One example is slice order: both treat the first slice as `z = 0`, and the supplied examples do not confirm this because the two slices in `1.in` are identical.
 
@@ -175,6 +195,8 @@ The suggestions were checked by running the code:
 > TODO (each member): add 2 to 3 lines on how you personally used AI and what you checked.
 
 ## 11. Conclusion
+
+*Responsible: Dương Tấn Phát (C).*
 
 The final solution computes an exact minimum partition for 2D parent blocks when it finishes within the time budget, and selects the best of several heuristics for 3D blocks, where the exact problem is NP-complete. It passes all 16 public tests, with a slowest median public runtime under 400 ms and a slowest stress runtime of about 2.4 s on the test machine.
 
