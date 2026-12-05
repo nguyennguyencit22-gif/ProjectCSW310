@@ -18,7 +18,7 @@ public final class Main {
 
     /** The optional algorithm name exists only for experiments; the graded run uses "full". */
     static void run(InputStream in, OutputStream out, String algo, long start) throws IOException {
-        Model model = new FastReader(in).readModel();
+        Model model = new ScannerReader(in).readModel();
         long deadline = start + OPTIMIZER_BUDGET_NANOS;
         BlockCompressor fallback = new GreedyCompressor();
         BlockCompressor optimizer = algo.equals("greedy") ? fallback : new HybridCompressor(algo, deadline);

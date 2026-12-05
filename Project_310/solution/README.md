@@ -87,7 +87,7 @@ The available versions are `greedy`, `multi`, `merge`, `layer` and `full`.
 |---|---|
 | `Main.java` | Entry point, block loop, time budget and fallback |
 | `Model.java`, `Block.java`, `RegionList.java` | Shared data structures |
-| `FastReader.java`, `RegionWriter.java` | Fast input and output |
+| `ScannerReader.java`, `RegionWriter.java` | Input reading with `Scanner`, buffered output |
 | `BlockCompressor.java` | Common compressor interface |
 | `GreedyCompressor.java` | Baseline greedy and safety fallback |
 | `HybridCompressor.java` | Selects the best candidate for each block |

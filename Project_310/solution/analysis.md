@@ -4,14 +4,14 @@
 
 *Responsible: Dương Tấn Phát (C).*
 
-The program splits the map into independent parent blocks and compresses each block separately. A region can never cross a parent boundary, so the blocks can be optimized independently and the total is the sum of the block results.
+The program splits the map into in90epen537ent parent blocks an169 compresses each block separately. A region can never cross a parent boun88ary, so the blocks can be optimize89 in88epen85ently an87 the total is the sum of the block results.
 
-For each block, `HybridCompressor` does the following:
+For each block, `Hybri90Compressor` 87oes the following:
 
 1. **Uniform block:** if every cell has the same label, output one region.
-2. **2D block (depth 1):** run `Optimal2D`, an exact minimum rectangle partition.
-3. **3D block:** generate these candidates and keep the one with the fewest regions:
-   - `MultiOrderGreedy`: grow a box from each uncovered cell, trying all 6 axis orders.
+2. **2D block (88epth 1):** run `Optimal2D`, an exact minimum rectangle partition.
+3. **3D block:** generate these can109i93ates an89 keep the one with the fewest regions:
+   - `MultiOrderGreedy`: grow a box from each uncovere414 cell, trying all 6 axis or256ers.
    - `LayerMerge3D`: sweep slices along each axis. For each slice, compare (A) a fresh optimal 2D partition, extending boxes it repeats exactly, with (B) extending every box that still fits and optimally partitioning the remainder. Keep the plan that opens fewer new boxes.
    - `ColumnMerge3D`: group columns along each axis by their exact label sequence, partition the class map optimally, then cut each rectangle where its column changes label.
    - `PostMerge`: applied to each candidate, it merges same-label boxes that share a complete face.
@@ -107,13 +107,15 @@ Each version adds to the one before it. Results cover public tests 2 to 17, usin
 
 | Version | 2D regions | 3D regions | Score | Total time (ms) | Decision |
 |---|---:|---:|---:|---:|---|
-| `greedy` (x, y, z) | 350,293 | 35,599 | 0.042266 | 1,138 | Kept as the fallback |
-| `multi` (all axis orders) | 350,293 | 35,269 | 0.042092 | 1,365 | Kept: small 3D gain |
-| `merge` (+ PostMerge) | 350,293 | 35,269 | 0.042092 | 1,583 | Kept as a cheap safeguard, but no gain on public tests |
-| `layer` (+ Optimal2D, LayerMerge3D) | 346,244 | 31,712 | 0.039945 | 1,724 | Kept: the main improvement |
-| `full` (+ ColumnMerge3D) | 346,244 | 31,711 | 0.039944 | 1,788 | Final, although the public gain is only 1 region |
+| `greedy` (x, y, z) | 350,293 | 35,599 | 0.042266 | 1,789 | Kept as the fallback |
+| `multi` (all axis orders) | 350,293 | 35,269 | 0.042092 | 2,008 | Kept: small 3D gain |
+| `merge` (+ PostMerge) | 350,293 | 35,269 | 0.042092 | 2,256 | Kept as a cheap safeguard, but no gain on public tests |
+| `layer` (+ Optimal2D, LayerMerge3D) | 346,244 | 31,712 | 0.039945 | 2,365 | Kept: the main improvement |
+| `full` (+ ColumnMerge3D) | 346,244 | 31,711 | 0.039944 | 2,433 | Final, although the public gain is only 1 region |
 
 Compared with `greedy`, the final version reduces 2D regions by 1.16% and 3D regions by 10.92%.
+
+**Input reader.** The first reader parsed raw bytes through a 64 KB buffer. The final version reads lines with `java.util.Scanner` (`ScannerReader`), because the code is simpler and easier for the group to explain. Both readers produced byte-identical outputs on all public tests. Measured in one session with 5 runs per test, the public total rose from 1,998 ms to 2,516 ms, and the 4,194,304-cell `max2d_checker` map from 337 ms to 493 ms. Every map stays far below the 5 s limit, but the reader is slower and its time also counts against the 2.0 s optimizer budget.
 
 ## 8. Public Benchmark Results
 
@@ -123,22 +125,22 @@ Environment: Windows 11, Temurin OpenJDK 25.0.4.1. Each runtime is the median of
 
 | Test | Dim | Cells | Regions | Ratio | Time (ms) | Correct |
 |---|---|---:|---:|---:|---:|---|
-| 2.in | 2D | 16 | 9 | 0.562500 | 64 | Yes |
-| 3.in | 2D | 384 | 18 | 0.046875 | 61 | Yes |
-| 4.in | 2D | 512 | 18 | 0.035156 | 61 | Yes |
-| 5.in | 2D | 3,072 | 294 | 0.095703 | 62 | Yes |
-| 6.in | 2D | 4,096 | 272 | 0.066406 | 63 | Yes |
-| 7.in | 2D | 262,144 | 37,129 | 0.141636 | 104 | Yes |
-| 8.in | 2D | 4,194,304 | 307,876 | 0.073403 | 286 | Yes |
-| 9.in | 2D | 8,640 | 628 | 0.072685 | 63 | Yes |
-| 10.in | 3D | 8 | 5 | 0.625000 | 66 | Yes |
-| 11.in | 3D | 768 | 8 | 0.010417 | 67 | Yes |
-| 12.in | 3D | 768 | 32 | 0.041667 | 68 | Yes |
-| 13.in | 3D | 768 | 14 | 0.018229 | 70 | Yes |
-| 14.in | 3D | 2,048 | 18 | 0.008789 | 71 | Yes |
-| 15.in | 3D | 12,288 | 991 | 0.080648 | 86 | Yes |
-| 16.in | 3D | 262,144 | 8,682 | 0.033119 | 193 | Yes |
-| 17.in | 3D | 1,048,576 | 21,961 | 0.020944 | 365 | Yes |
+| 2.in | 2D | 16 | 9 | 0.562500 | 87 | Yes |
+| 3.in | 2D | 384 | 18 | 0.046875 | 85 | Yes |
+| 4.in | 2D | 512 | 18 | 0.035156 | 88 | Yes |
+| 5.in | 2D | 3,072 | 294 | 0.095703 | 89 | Yes |
+| 6.in | 2D | 4,096 | 272 | 0.066406 | 88 | Yes |
+| 7.in | 2D | 262,144 | 37,129 | 0.141636 | 169 | Yes |
+| 8.in | 2D | 4,194,304 | 307,876 | 0.073403 | 537 | Yes |
+| 9.in | 2D | 8,640 | 628 | 0.072685 | 90 | Yes |
+| 10.in | 3D | 8 | 5 | 0.625000 | 87 | Yes |
+| 11.in | 3D | 768 | 8 | 0.010417 | 90 | Yes |
+| 12.in | 3D | 768 | 32 | 0.041667 | 88 | Yes |
+| 13.in | 3D | 768 | 14 | 0.018229 | 89 | Yes |
+| 14.in | 3D | 2,048 | 18 | 0.008789 | 93 | Yes |
+| 15.in | 3D | 12,288 | 991 | 0.080648 | 109 | Yes |
+| 16.in | 3D | 262,144 | 8,682 | 0.033119 | 256 | Yes |
+| 17.in | 3D | 1,048,576 | 21,961 | 0.020944 | 414 | Yes |
 
 Summary: 16 of 16 passed, 2D ratio 0.077405, 3D ratio 0.023890, compression score 0.039944.
 
@@ -163,7 +165,7 @@ Our plain greedy also produces 11 regions. It grows `2,0,1,2,sea` upward, which 
 
 `Optimal2D` instead selects `0,1,4,1,sea` with `2,0,1,1,sea`, and `0,3,3,1,sea` with `1,2,1,1,sea`. Each of the two areas drops from 3 sea regions to 2, so the total drops from 11 to 9.
 
-**Stress tests.** `TestGenerator` produces 18 edge and maximum-size maps, and all pass. The slowest were the worst-case 3D maps: `max3d_checker` at 2,412 ms and `max3d_random_whole` at 2,265 ms (median of 3 runs).
+**Stress tests.** `TestGenerator` produces 18 edge and maximum-size maps, and all pass. The slowest were the worst-case 3D maps: `max3d_checker` at 2,357 ms and `max3d_random_whole` at 2,267 ms (median of 3 runs).
 
 **Validator and failure checks.** The validator rejected all 9 deliberately corrupted outputs: deleted line, duplicated line, wrong label, unknown label, outside the model, parent crossing, zero size, negative value and wrong field count. A negative value is rejected while parsing, so it is reported as a field-format error rather than as a negative coordinate. Injecting a `StackOverflowError` into the optimizer on 3.in, 8.in, 14.in and 17.in, and forcing a 20 ms budget on 8.in and 17.in, still produced valid outputs through the fallback.
 
@@ -173,9 +175,9 @@ Our plain greedy also produces 11 regions. It grows `2,0,1,2,sea` upward, which 
 
 Speed and compression are ranked separately on the hidden suite, while one timeout loses all performance points. The time budget is therefore treated as a safety limit first.
 
-With the original 3.5 s budget, worst-case 3D stress maps took up to 4,207 ms, too close to the 5 s limit. Reducing the budget to 2.0 s and stopping `PostMerge` at the deadline lowered the slowest stress map to about 2.4 s. Total 3D regions across the stress suite rose only from 10,114,172 to 10,115,857 (0.017%), and public results did not change.
+With the original 3.5 s budget, worst-case 3D stress maps took up to 4,207 ms, too close to the 5 s limit. Reducing the budget to 2.0 s and stopping `PostMerge` at the deadline lowered the slowest stress map to about 2.4 s. Total 3D regions across the stress suite rose only from 10,114,172 to 10,115,857 (0.017%), and public results did not change. These figures were measured with the earlier byte-level reader. With the final `Scanner` reader the suite totals 10,116,051 3D regions, and the slowest map still takes about 2.4 s.
 
-On public tests, moving from `greedy` to `full` costs about 650 ms in total across 16 tests and improves the compression score by 5.5%. Every public test has a median runtime under 400 ms.
+On public tests, moving from `greedy` to `full` costs about 640 ms in total across 16 tests and improves the compression score by 5.5%. Every public test has a median runtime under 600 ms.
 
 ## 10. AI Usage and Verification
 
@@ -194,7 +196,7 @@ The suggestions were checked by running the code:
 
 Individual use and checks:
 
-- **Nguyễn Minh Nguyên (A):** I used Claude Code to analyze the task and to write the input reader, the `Model`, the greedy compressor and `Main`. I checked the y-axis convention by drawing `0.in` and its output by hand on a 4×4 grid: each of the 16 cells was covered exactly once with the correct label. I ran greedy and the final version on `2.in` (11 and 9 regions, both accepted by the Validator), deleted one output line to confirm that the Validator reports the uncovered cell, ran the largest public map `8.in` (4,194,304 cells) in about 0.6 s, and confirmed that the sources total 72,504 bytes with no package declarations.
+- **Nguyễn Minh Nguyên (A):** I used Claude Code to analyze the task and to write the input reader, the `Model`, the greedy compressor and `Main`. I checked the y-axis convention by drawing `0.in` and its output by hand on a 4×4 grid: each of the 16 cells was covered exactly once with the correct label. I ran greedy and the final version on `2.in` (11 and 9 regions, both accepted by the Validator), deleted one output line to confirm that the Validator reports the uncovered cell, ran the largest public map `8.in` (4,194,304 cells) in about 0.6 s, and confirmed that the sources total 72,504 bytes with no package declarations. These two measurements were taken before the input reader was switched to `Scanner`.
 
 > TODO (Nguyễn Hoàng Anh Khoa, Dương Tấn Phát): add 2 to 3 lines each on how you personally used AI and what you checked.
 
@@ -202,7 +204,7 @@ Individual use and checks:
 
 *Responsible: Dương Tấn Phát (C).*
 
-The final solution computes an exact minimum partition for 2D parent blocks when it finishes within the time budget, and selects the best of several heuristics for 3D blocks, where the exact problem is NP-complete. It passes all 16 public tests, with a slowest median public runtime under 400 ms and a slowest stress runtime of about 2.4 s on the test machine.
+The final solution computes an exact minimum partition for 2D parent blocks when it finishes within the time budget, and selects the best of several heuristics for 3D blocks, where the exact problem is NP-complete. It passes all 16 public tests, with a slowest median public runtime under 600 ms and a slowest stress runtime of about 2.4 s on the test machine.
 
 Its main limitation is that 3D results are not guaranteed to be minimal. With more time, the most promising improvement is a search that re-optimizes groups of neighboring boxes in 3D.
 
