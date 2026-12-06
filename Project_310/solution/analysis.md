@@ -2,7 +2,7 @@
 
 ## 1. Final Algorithm
 
-*Responsible: Dương Tấn Phát (C).*
+_Responsible: Dương Tấn Phát (C)._
 
 The program splits the map into independent parent blocks and compresses each block separately. A region can never cross a parent boundary, so the blocks can be optimized independently and the total is the sum of the block results.
 
@@ -22,19 +22,19 @@ For each block, `HybridCompressor` does the following:
 
 ## 2. Data Structures
 
-*Responsible: Nguyễn Minh Nguyên (A).*
+_Responsible: Nguyễn Minh Nguyên (A)._
 
 The structures are built from flat primitive arrays. A map can contain 4,194,304 cells and, in the worst case, the same number of regions, so one Java object per cell or region would add large memory and garbage-collection costs.
 
-| Structure | Representation | Purpose |
-|---|---|---|
-| `Model` | `byte[] cell`, `String[] names`, map and parent sizes | Stores the whole map as label indices |
-| `Block` | Local `byte[] g` with axis strides | Gives each algorithm a compact copy of one parent block |
-| `RegionList` | Growable `long[]`, one value per region | Stores candidate and final regions |
-| Coverage arrays | `boolean[]` with one entry per block cell | Records which cells a greedy pass has covered |
-| `Optimal2D` graph | `byte[]` walls and vertex types, compressed adjacency in `int[]` | Stores cuts, concave vertices and the chord conflict graph |
-| `ColumnMerge3D` table | Open-addressing hash table in `int[]` | Groups identical columns, confirmed by exact comparison |
-| `PostMerge` keys | Sorted `long[]` | Places boxes that can merge next to each other |
+| Structure             | Representation                                                   | Purpose                                                    |
+| --------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------- |
+| `Model`               | `byte[] cell`, `String[] names`, map and parent sizes            | Stores the whole map as label indices                      |
+| `Block`               | Local `byte[] g` with axis strides                               | Gives each algorithm a compact copy of one parent block    |
+| `RegionList`          | Growable `long[]`, one value per region                          | Stores candidate and final regions                         |
+| Coverage arrays       | `boolean[]` with one entry per block cell                        | Records which cells a greedy pass has covered              |
+| `Optimal2D` graph     | `byte[]` walls and vertex types, compressed adjacency in `int[]` | Stores cuts, concave vertices and the chord conflict graph |
+| `ColumnMerge3D` table | Open-addressing hash table in `int[]`                            | Groups identical columns, confirmed by exact comparison    |
+| `PostMerge` keys      | Sorted `long[]`                                                  | Places boxes that can merge next to each other             |
 
 **Map storage.** A cell is stored at `idx = (z * Y + y) * X + x`. There are at most 6 labels, so one byte per cell is enough and the largest map uses about 4 MB. Moving along x reaches the next array element, so the most frequent scans read memory sequentially, which suits the CPU cache.
 
@@ -54,7 +54,7 @@ Coordinates and sizes fit because horizontal dimensions are at most 4,096, depth
 
 ## 3. Correctness Reasoning
 
-*Responsible: Dương Tấn Phát (C), with Nguyễn Minh Nguyên (A) for the greedy part.*
+_Responsible: Dương Tấn Phát (C), with Nguyễn Minh Nguyên (A) for the greedy part._
 
 A valid output must cover each cell exactly once, keep its label, and stay within the model and one parent.
 
@@ -70,30 +70,30 @@ A valid output must cover each cell exactly once, keep its label, and stay withi
 
 ## 4. Time Complexity
 
-*Responsible: Dương Tấn Phát (C).*
+_Responsible: Dương Tấn Phát (C)._
 
 Let `N` be the number of cells, `A` the largest slice area of a block, and `R` the number of regions in a candidate.
 
-| Step | Time |
-|---|---|
-| Read input, write output | O(N + R) |
-| Greedy, one axis order | O(N): a failed growth check scans at most the face of the box being grown, which is charged to that box |
-| `Optimal2D` on area `A` | O(A^1.5) worst case: the graph has O(A) edges because each grid vertex lies on at most one chord per direction, and Hopcroft-Karp, which augments only along shortest paths in each phase, runs in O(E√V) |
-| `LayerMerge3D`, one axis | O(N√A): at most two `Optimal2D` calls per slice |
-| `ColumnMerge3D`, one axis | O(N) expected for hashing, plus one `Optimal2D` call |
-| `PostMerge`, one pass | O(R log R) |
+| Step                      | Time                                                                                                                                                                                                      |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Read input, write output  | O(N + R)                                                                                                                                                                                                  |
+| Greedy, one axis order    | O(N): a failed growth check scans at most the face of the box being grown, which is charged to that box                                                                                                   |
+| `Optimal2D` on area `A`   | O(A^1.5) worst case: the graph has O(A) edges because each grid vertex lies on at most one chord per direction, and Hopcroft-Karp, which augments only along shortest paths in each phase, runs in O(E√V) |
+| `LayerMerge3D`, one axis  | O(N√A): at most two `Optimal2D` calls per slice                                                                                                                                                           |
+| `ColumnMerge3D`, one axis | O(N) expected for hashing, plus one `Optimal2D` call                                                                                                                                                      |
+| `PostMerge`, one pass     | O(R log R)                                                                                                                                                                                                |
 
 The 2.0 s budget is checked between steps, not inside them. A step already running, such as one greedy order, one `PostMerge` axis pass or one Hopcroft-Karp phase, therefore finishes after the deadline. Blocks that have not started then use linear greedy. This is why the slowest stress maps take about 2.4 s rather than exactly 2.0 s. The budget is a practical safeguard, not a strict real-time guarantee.
 
 ## 5. Space Complexity
 
-*Responsible: Nguyễn Minh Nguyên (A) and Dương Tấn Phát (C).*
+_Responsible: Nguyễn Minh Nguyên (A) and Dương Tấn Phát (C)._
 
 The total space is O(N + R). The map uses one byte per cell (about 4 MB at the limit). The program is single-threaded, and its coverage, wall, vertex and graph arrays are O(block size) and reused between blocks. Each region uses 8 bytes in a `RegionList`, so the worst case of 4,194,304 regions needs about 34 MB per list, and the program keeps the output list and up to two candidate lists. `PostMerge` also needs one `long` key per region in the candidate being merged. The largest checkerboard and random maps ran successfully with `-Xmx256m`.
 
 ## 6. 2D to 3D Design
 
-*Responsible: Dương Tấn Phát (C).*
+_Responsible: Dương Tấn Phát (C)._
 
 The 2D problem has a polynomial exact solution through bipartite matching [2, 3]. The corresponding 3D rectangular partition problem is NP-complete [1], so the program does not attempt an exact 3D solution.
 
@@ -101,54 +101,54 @@ The design reuses the exact 2D solver inside 3D heuristics. `LayerMerge3D` appli
 
 ## 7. Alternative Approaches Considered
 
-*Responsible: Dương Tấn Phát (C), using the version table from Nguyễn Hoàng Anh Khoa (B).*
+_Responsible: Dương Tấn Phát (C), using the version table from Nguyễn Hoàng Anh Khoa (B)._
 
 Each version adds to the one before it. Results cover public tests 2 to 17, using the median of 3 runs per test. The score is `0.30 × ratio2D + 0.70 × ratio3D`, where lower is better.
 
-| Version | 2D regions | 3D regions | Score | Total time (ms) | Decision |
-|---|---:|---:|---:|---:|---|
-| `greedy` (x, y, z) | 350,293 | 35,599 | 0.042266 | 1,789 | Kept as the fallback |
-| `multi` (all axis orders) | 350,293 | 35,269 | 0.042092 | 2,008 | Kept: small 3D gain |
-| `merge` (+ PostMerge) | 350,293 | 35,269 | 0.042092 | 2,256 | Kept as a cheap safeguard, but no gain on public tests |
-| `layer` (+ Optimal2D, LayerMerge3D) | 346,244 | 31,712 | 0.039945 | 2,365 | Kept: the main improvement |
-| `full` (+ ColumnMerge3D) | 346,244 | 31,711 | 0.039944 | 2,433 | Final, although the public gain is only 1 region |
+| Version                             | 2D regions | 3D regions |    Score | Total time (ms) | Decision                                               |
+| ----------------------------------- | ---------: | ---------: | -------: | --------------: | ------------------------------------------------------ |
+| `greedy` (x, y, z)                  |    350,293 |     35,599 | 0.042266 |           1,789 | Kept as the fallback                                   |
+| `multi` (all axis orders)           |    350,293 |     35,269 | 0.042092 |           2,008 | Kept: small 3D gain                                    |
+| `merge` (+ PostMerge)               |    350,293 |     35,269 | 0.042092 |           2,256 | Kept as a cheap safeguard, but no gain on public tests |
+| `layer` (+ Optimal2D, LayerMerge3D) |    346,244 |     31,712 | 0.039945 |           2,365 | Kept: the main improvement                             |
+| `full` (+ ColumnMerge3D)            |    346,244 |     31,711 | 0.039944 |           2,433 | Final, although the public gain is only 1 region       |
 
 Compared with `greedy`, the final version reduces 2D regions by 1.16% and 3D regions by 10.92%.
 
 ## 8. Public Benchmark Results
 
-*Responsible: Nguyễn Hoàng Anh Khoa (B), with Dương Tấn Phát (C) for the baseline explanation.*
+_Responsible: Nguyễn Hoàng Anh Khoa (B), with Dương Tấn Phát (C) for the baseline explanation._
 
 Environment: Windows 11, Temurin OpenJDK 25.0.4.1. Each runtime is the median of 5 real `java Main` processes, including JVM startup and I/O. Every output was checked by `Validator`.
 
-| Test | Dim | Cells | Regions | Ratio | Time (ms) | Correct |
-|---|---|---:|---:|---:|---:|---|
-| 2.in | 2D | 16 | 9 | 0.562500 | 87 | Yes |
-| 3.in | 2D | 384 | 18 | 0.046875 | 85 | Yes |
-| 4.in | 2D | 512 | 18 | 0.035156 | 88 | Yes |
-| 5.in | 2D | 3,072 | 294 | 0.095703 | 89 | Yes |
-| 6.in | 2D | 4,096 | 272 | 0.066406 | 88 | Yes |
-| 7.in | 2D | 262,144 | 37,129 | 0.141636 | 169 | Yes |
-| 8.in | 2D | 4,194,304 | 307,876 | 0.073403 | 537 | Yes |
-| 9.in | 2D | 8,640 | 628 | 0.072685 | 90 | Yes |
-| 10.in | 3D | 8 | 5 | 0.625000 | 87 | Yes |
-| 11.in | 3D | 768 | 8 | 0.010417 | 90 | Yes |
-| 12.in | 3D | 768 | 32 | 0.041667 | 88 | Yes |
-| 13.in | 3D | 768 | 14 | 0.018229 | 89 | Yes |
-| 14.in | 3D | 2,048 | 18 | 0.008789 | 93 | Yes |
-| 15.in | 3D | 12,288 | 991 | 0.080648 | 109 | Yes |
-| 16.in | 3D | 262,144 | 8,682 | 0.033119 | 256 | Yes |
-| 17.in | 3D | 1,048,576 | 21,961 | 0.020944 | 414 | Yes |
+| Test  | Dim |     Cells | Regions |    Ratio | Time (ms) | Correct |
+| ----- | --- | --------: | ------: | -------: | --------: | ------- |
+| 2.in  | 2D  |        16 |       9 | 0.562500 |        87 | Yes     |
+| 3.in  | 2D  |       384 |      18 | 0.046875 |        85 | Yes     |
+| 4.in  | 2D  |       512 |      18 | 0.035156 |        88 | Yes     |
+| 5.in  | 2D  |     3,072 |     294 | 0.095703 |        89 | Yes     |
+| 6.in  | 2D  |     4,096 |     272 | 0.066406 |        88 | Yes     |
+| 7.in  | 2D  |   262,144 |  37,129 | 0.141636 |       169 | Yes     |
+| 8.in  | 2D  | 4,194,304 | 307,876 | 0.073403 |       537 | Yes     |
+| 9.in  | 2D  |     8,640 |     628 | 0.072685 |        90 | Yes     |
+| 10.in | 3D  |         8 |       5 | 0.625000 |        87 | Yes     |
+| 11.in | 3D  |       768 |       8 | 0.010417 |        90 | Yes     |
+| 12.in | 3D  |       768 |      32 | 0.041667 |        88 | Yes     |
+| 13.in | 3D  |       768 |      14 | 0.018229 |        89 | Yes     |
+| 14.in | 3D  |     2,048 |      18 | 0.008789 |        93 | Yes     |
+| 15.in | 3D  |    12,288 |     991 | 0.080648 |       109 | Yes     |
+| 16.in | 3D  |   262,144 |   8,682 | 0.033119 |       256 | Yes     |
+| 17.in | 3D  | 1,048,576 |  21,961 | 0.020944 |       414 | Yes     |
 
 Summary: 16 of 16 passed, 2D ratio 0.077405, 3D ratio 0.023890, compression score 0.039944.
 
 **Comparison with BaselineBasicCompression.**
 
-| Test | Baseline | Ours |
-|---|---:|---:|
-| 2.in | 11 | 9 |
-| 10.in | 6 | 5 |
-| 13.in | 14 | 14 |
+| Test  | Baseline | Ours |
+| ----- | -------: | ---: |
+| 2.in  |       11 |    9 |
+| 10.in |        6 |    5 |
+| 13.in |       14 |   14 |
 
 **Explaining the difference on 2.in.** The map, listed from `y = 0` upward, is:
 
@@ -169,7 +169,7 @@ Our plain greedy also produces 11 regions. It grows `2,0,1,2,sea` upward, which 
 
 ## 9. Compression vs Speed Trade-off
 
-*Responsible: Nguyễn Hoàng Anh Khoa (B) and Dương Tấn Phát (C).*
+_Responsible: Nguyễn Hoàng Anh Khoa (B) and Dương Tấn Phát (C)._
 
 Speed and compression are ranked separately on the hidden suite, while one timeout loses all performance points. The time budget is therefore treated as a safety limit first.
 
@@ -178,7 +178,7 @@ On public tests, moving from `greedy` to `full` costs about 640 ms in total acro
 
 ## 10. AI Usage and Verification
 
-*Responsible: Nguyễn Hoàng Anh Khoa (B) collects this section, and each member adds their own lines.*
+_Responsible: Nguyễn Hoàng Anh Khoa (B) collects this section, and each member adds their own lines._
 
 Claude (Anthropic) was used through Claude Code to analyze the task, draft the Java sources, and draft this report. The group divided the work into three roles, A, B and C, using a role plan drafted with Claude on the web (claude.ai). The member named under each section is responsible for checking that section and the code behind it, and for answering questions about it.
 
@@ -197,11 +197,11 @@ Individual use and checks:
 
 - **Nguyễn Hoàng Anh Khoa (B):** I used Claude Code to write the Validator, Fuzz, TestGenerator and Benchmark. I then re-ran everything myself on my machine. I compiled with Java 25 and ran Main on 2.in, and the Validator reported OK (regions=9). I changed one sea to land in 2.out, and the Validator reported FAIL (wrong label). I ran Fuzz 2000 311 and got OK (exact2D=558). I ran the Benchmark on the 16 public tests, and all passed (failed=0, compression score 0.039944). The Validator and the test generator were written by the same AI, so they could still share a wrong assumption, for example the order of the z layers.
 
-> TODO (Dương Tấn Phát): add 2 to 3 lines on how you personally used AI and what you checked.
+- **Dương Tấn Phát (C):** I used AI to help me with the code, the theory, and the writing for this task. I did not accept its output without checks. I checked the claims in the theory, such as the NP-hard result for 3D, against real sources. I also traced the algorithm by hand on a small grid, so I can explain it myself.
 
 ## 11. Conclusion
 
-*Responsible: Dương Tấn Phát (C).*
+_Responsible: Dương Tấn Phát (C)._
 
 The final solution computes an exact minimum partition for 2D parent blocks when it finishes within the time budget, and selects the best of several heuristics for 3D blocks, where the exact problem is NP-complete. It passes all 16 public tests, with a slowest median public runtime under 600 ms and a slowest stress runtime of about 2.4 s on the test machine.
 
@@ -209,6 +209,6 @@ Its main limitation is that 3D results are not guaranteed to be minimal. With mo
 
 ## References
 
-1. V. J. Dielissen and A. Kaldewaij, "Rectangular partition is polynomial in two dimensions but NP-complete in three," *Information Processing Letters*, vol. 38, no. 1, pp. 1-6, 1991. doi:10.1016/0020-0190(91)90207-X.
-2. L. Ferrari, P. V. Sankar and J. Sklansky, "Minimal rectangular partitions of digitized blobs," *Computer Vision, Graphics, and Image Processing*, vol. 28, no. 1, pp. 58-71, 1984.
+1. V. J. Dielissen and A. Kaldewaij, "Rectangular partition is polynomial in two dimensions but NP-complete in three," _Information Processing Letters_, vol. 38, no. 1, pp. 1-6, 1991. doi:10.1016/0020-0190(91)90207-X.
+2. L. Ferrari, P. V. Sankar and J. Sklansky, "Minimal rectangular partitions of digitized blobs," _Computer Vision, Graphics, and Image Processing_, vol. 28, no. 1, pp. 58-71, 1984.
 3. D. Eppstein, "Graph-Theoretic Solutions to Computational Geometry Problems," 2009. arXiv:0908.3916.
