@@ -2,6 +2,8 @@
 
 CSW310 - Analysis and Design of Algorithms
 
+Group ID: 2231200100 (the smallest student ID in the group)
+
 ## Group members
 
 | Member | Student ID | Responsibility |
