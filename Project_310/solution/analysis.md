@@ -197,8 +197,9 @@ The suggestions were checked by running the code:
 Individual use and checks:
 
 - **Nguyễn Minh Nguyên (A):** I used Claude Code to analyze the task and to write the input reader, the `Model`, the greedy compressor and `Main`. I checked the y-axis convention by drawing `0.in` and its output by hand on a 4×4 grid: each of the 16 cells was covered exactly once with the correct label. I ran greedy and the final version on `2.in` (11 and 9 regions, both accepted by the Validator), deleted one output line to confirm that the Validator reports the uncovered cell, ran the largest public map `8.in` (4,194,304 cells) in about 0.8 s with the final `Scanner` reader (Validator OK, 307,876 regions), and confirmed that the sources total 71,673 bytes with no package declarations.
+- **Nguyễn Hoàng Anh Khoa (B):** I used Claude Code to write the Validator, Fuzz, TestGenerator and Benchmark. I then re-ran everything myself on my machine. I compiled with Java 25 and ran Main on 2.in, and the Validator reported OK (regions=9). I changed one sea to land in 2.out, and the Validator reported FAIL (wrong label). I ran Fuzz 2000 311 and got OK (exact2D=558). I ran the Benchmark on the 16 public tests, and all passed (failed=0, compression score 0.039944). The Validator and the test generator were written by the same AI, so they could still share a wrong assumption, for example the order of the z layers.
 
-> TODO (Nguyễn Hoàng Anh Khoa, Dương Tấn Phát): add 2 to 3 lines each on how you personally used AI and what you checked.
+> TODO ( Dương Tấn Phát): add 2 to 3 lines each on how you personally used AI and what you checked.
 
 ## 11. Conclusion
 
